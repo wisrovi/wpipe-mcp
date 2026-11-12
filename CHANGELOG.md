@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.3] - 2026-11-12
+
+### Added
+- **Prohibition of Rule Omissions via `.pylintrc` and Import Directives (`# isort: split`) (Rule 4, 6 & 17)**:
+  - Formally prohibited omitting or disabling mandatory compliance rules through `.pylintrc` (such as using `disable=` to omit docstrings `C0114, C0115, C0116`, line length limits `C0301`, broad exceptions `W0718`, or general compliance bypasses).
+  - Formally prohibited formatting and import sorting bypass directives such as `# isort: split`, `# isort: skip`, and `# fmt: off`.
+  - Added automated static verification in `validate_wpipe_project()` scanning `.pylintrc` files and inline comments, flagging any `disable=` or `# isort: split` directives.
+  - Cleaned scaffolding blueprints in `templates.py` to remove any legacy `disable=` lines from generated `.pylintrc` templates.
+  - Added unit test coverage in `test_validate_wpipe_project_pylintrc_omission_violations` and `test_validate_wpipe_project_bypass_comment_violations`.
+
 ## [0.5.2] - 2026-11-12
 
 ### Added
