@@ -35,6 +35,9 @@ def test_manual_contains_guides():
     assert "DISTINCT PIPELINE VARIABLE IDENTIFIERS FOR MULTI-DAG VISUALIZATION" in text
     assert "Distinct Pipeline Variable Identifiers" in text
     assert "ASYNCHRONOUS PIPELINE PATTERNS (I/O BOUND WORKLOADS)" in text
+    assert "ZERO COMPLIANCE BYPASS COMMENTS" in text
+    assert "pylint: disable" in text
+    assert "nosec" in text
 
 
 def test_search_wpipe_step_returns_results():
@@ -734,3 +737,82 @@ def test_validate_pinned_dependencies_and_test_location(tmp_path):
 
     report_root_tests = server.validate_wpipe_project(target)
     assert "Test directory location violation (Rule 16)" in report_root_tests
+
+
+def test_validate_wpipe_project_bypass_comment_violations(tmp_path):
+    """Validates Rule 17 (Zero compliance bypass comments like # pylint: disable, # nosec, # noqa)."""
+    target = str(tmp_path / "bypass_proj")
+    server.deploy_wpipe_scaffolding(
+        target,
+        project_name="BypassProject",
+        pipeline_type="microservice",
+        include_tests=True,
+    )
+
+    # 1. Base scaffolding should pass with 0 bypass comments verified
+    report_clean = server.validate_wpipe_project(target)
+    assert "Compliance Status: Fully Compliant" in report_clean
+    assert "Verified 0 compliance bypass comments" in report_clean
+
+    # 2. Add step with # pylint: disable
+    pylint_step = tmp_path / "bypass_proj" / "app" / "states" / "pylint_step.py"
+    pylint_step.write_text(
+        "from wpipe import step\n"
+        "from dto.context import MicroserviceContext\n\n"
+        "@step(name='PylintStep', version='1.0.0')\n"
+        "class PylintStep:\n"
+        '    """Step with pylint bypass comment.\n\n'
+        "    Args:\n"
+        "        None\n"
+        '    """\n'
+        "    def __call__(self, context: MicroserviceContext) -> MicroserviceContext:\n"
+        "        try:\n"
+        "            pass\n"
+        "        except Exception:  # pylint: disable=broad-exception-caught\n"
+        "            pass\n"
+        "        return context\n"
+    )
+
+    report_pylint = server.validate_wpipe_project(target)
+    assert "Compliance bypass violation (Rule 17)" in report_pylint
+    assert "pylint: disable" in report_pylint
+
+    # 3. Overwrite with # nosec
+    pylint_step.write_text(
+        "from wpipe import step\n"
+        "from dto.context import MicroserviceContext\n\n"
+        "@step(name='PylintStep', version='1.0.0')\n"
+        "class PylintStep:\n"
+        '    """Step with nosec bypass comment.\n\n'
+        "    Args:\n"
+        "        None\n"
+        '    """\n'
+        "    def __call__(self, context: MicroserviceContext) -> MicroserviceContext:\n"
+        "        eval('1 + 1')  # nosec\n"
+        "        return context\n"
+    )
+
+    report_nosec = server.validate_wpipe_project(target)
+    assert "Compliance bypass violation (Rule 17)" in report_nosec
+    assert "nosec" in report_nosec
+
+    # 4. Overwrite with # noqa and # type: ignore
+    pylint_step.write_text(
+        "from wpipe import step\n"
+        "from dto.context import MicroserviceContext\n\n"
+        "@step(name='PylintStep', version='1.0.0')\n"
+        "class PylintStep:\n"
+        '    """Step with noqa and type ignore bypass comments.\n\n'
+        "    Args:\n"
+        "        None\n"
+        '    """\n'
+        "    def __call__(self, context: MicroserviceContext) -> MicroserviceContext:\n"
+        "        x = 123  # noqa: F841\n"
+        "        y: int = 'bad'  # type: ignore\n"
+        "        return context\n"
+    )
+
+    report_noqa = server.validate_wpipe_project(target)
+    assert "Compliance bypass violation (Rule 17)" in report_noqa
+    assert "noqa" in report_noqa
+    assert "type: ignore" in report_noqa
