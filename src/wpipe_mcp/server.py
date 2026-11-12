@@ -302,9 +302,9 @@ def get_wpipe_architect_manual() -> str:
         "1. STRICT ENGLISH POLICY (100% ENGLISH): All code, docstrings, variable names, functions, classes, comments, log messages, error messages, test descriptions, and UI presentation elements (e.g. Gradio tab labels, button texts, form inputs, markdown descriptions, FAQs, status alerts) MUST be strictly in English. No Spanish or bilingual fragments are permitted anywhere in the codebase or interface.\n"
         "2. EXHAUSTIVE GOOGLE-STYLE DOCSTRINGS: Every single module, class, method, and function across all microservices/packages MUST have complete Google-style docstrings. Docstrings must explicitly detail all parameters (`Args:`) with parameter names, expected types in parentheses, and semantic descriptions; return values (`Returns:`) with types and clear explanations; raised exceptions (`Raises:`) detailing specific exceptions and exact conditions under which they are thrown; and class attributes (`Attributes:`). Empty or placeholder docstrings are strictly forbidden.\n"
         "3. FULL TYPING & MYPY COMPLIANCE: Every function parameter and return value MUST have explicit type annotations. Must pass `mypy` without errors (`--ignore-missing-imports`).\n"
-        "4. PYLINT COMPLIANCE (SCORE >= 9.3): Must achieve a Pylint score of at least 9.3/10. Use an `/app/.pylintrc` or project `.pylintrc` file if disabling false-positive C-extension or framework warnings. Inline suppression comments (`# pylint: disable`) are strictly forbidden (see Rule 17).\n"
+        "4. PYLINT COMPLIANCE (SCORE >= 9.3): Must achieve a Pylint score of at least 9.3/10. Omitting, suppressing, or disabling compliance rules via `.pylintrc` (such as setting `disable=` to omit docstrings, line length limits, broad exceptions, or any quality standard) is strictly prohibited. Inline suppression comments (`# pylint: disable`) are likewise forbidden (see Rule 17). All code must comply with quality rules naturally through clean architecture and proper typing.\n"
         "5. DOCKERIZED PYTEST & COVERAGE (>80%): Unit tests MUST be created in `tests/` and run inside a Docker container via `make pytest` or `run_tests_docker.sh`. Must maintain >80% code coverage.\n"
-        "6. FORMATTING & PRESERVED FUNCTIONALITY: Code must pass `black` and `isort` formatting without breaking existing execution entrypoints (e.g. `make into` or `python main.py`).\n"
+        "6. FORMATTING & PRESERVED FUNCTIONALITY: Code must pass `black` and `isort` formatting without breaking existing execution entrypoints (e.g. `make into` or `python main.py`). Directives to bypass or alter formatting or import sorting order (such as `# isort: split`, `# isort: skip`, `# isort: off`, or `# fmt: off`) are strictly forbidden (see Rule 17).\n"
         "7. ZERO HASATTR / GETATTR USAGE: Dynamic reflection with `hasattr()` or `getattr()` is strictly forbidden in WPipe pipelines. Use typed Pydantic models, dataclasses, `vars()`, or explicit dictionary keys (`dict.get()`).\n"
         "8. ZERO BYTECODE ARTIFACTS: All projects must enforce 0 `__pycache__` directories and 0 `.pyc` compiled bytecode files. Set `PYTHONDONTWRITEBYTECODE=1` in execution environments and container configurations.\n"
         "9. MAXIMUM 200 LINES PER FILE: No source file (.py) should exceed 200 lines of code. Large files violate the Single Responsibility Principle and hurt maintainability. Decompose complex logic into focused helper modules in utils/, dedicated DTOs in dto/, and keep @step definitions lean and focused.\n"
@@ -324,7 +324,7 @@ def get_wpipe_architect_manual() -> str:
         "    Technical rationale: The WPipe VS Code extension DAG parser scans `.set_steps(...)` calls and deduplicates pipelines using the variable name prefix before the method call (`inst.text.split('.')[0]`). Reusing generic variable names causes the extension to register only the first pipeline and silently discard all subsequent pipelines from the Mermaid DAG preview panel. Using unique, semantic variable names guarantees that the VS Code extension discovers and renders all pipelines as separate subgraphs simultaneously in the DAG Webview.\n"
         "15. STRICTLY PINNED REQUIREMENTS (ZERO FLOATING VERSIONS): All external dependencies defined in requirements.txt or pyproject.toml MUST be strictly pinned to exact versions using '==' (e.g., package==X.Y.Z). Floating versions (such as '>=', '~=', or bare package names) are strictly prohibited in production WPipe microservices to guarantee 100% deterministic, reproducible container builds and environment parity across development, staging, and Kubernetes production clusters.\n"
         "16. INTERNAL TEST SUITE LOCATION (app/tests/ OR app/test/): In dockerized microservice architectures (app/ layout), all unit test suites, fixtures, test mocks, and coverage runners MUST reside directly inside the microservice package itself (app/tests/ or app/test/), NOT loose in the root project folder. This ensures that microservice tests are fully self-contained, isolated within the microservice domain boundary, and correctly mounted and executable inside dockerized test environments.\n"
-        "17. ZERO COMPLIANCE BYPASS COMMENTS (ZERO LINT/SECURITY SUPPRESSION COMMENTS): Inline suppression directives or comments used to bypass linters, type checkers, security scanners, or test coverage gates are strictly forbidden across all Python files. Specifically, comments such as `# pylint: disable=...`, `# nosec`, `# noqa`, `# type: ignore`, `# bandit: disable`, `# flake8: noqa`, `# ruff: noqa`, or `# pragma: no cover` (used to dodge test coverage thresholds) are strictly prohibited. All warnings, type errors, or security concerns MUST be resolved through proper typed models, architectural refactoring, safe coding practices, or project-level configuration files (such as `.pylintrc`), never by silencing or masking them with inline bypass comments.\n\n"
+        "17. ZERO COMPLIANCE BYPASS DIRECTIVES OR CONFIGURATIONS (ZERO LINT/SECURITY/CONFIG SUPPRESSIONS): Bypassing, disabling, or omitting compliance rules through inline directives or configuration files is strictly forbidden across all Python files and project configs. Specifically, inline comments such as `# pylint: disable=...`, `# nosec`, `# noqa`, `# type: ignore`, `# bandit: disable`, `# flake8: noqa`, `# ruff: noqa`, `# pragma: no cover`, `# isort: split`, `# isort: skip`, or `# fmt: off`, as well as configuration-level evasions (such as using `.pylintrc` with `disable=` to omit docstrings, line lengths, or exceptions) are strictly prohibited. All warnings, type errors, docstrings, formatting standards, and linting rules MUST be genuinely resolved through proper typed models, exhaustive Google docstrings, architectural refactoring, and safe coding practices, never silenced or bypassed.\n\n"
         "--- ASYNCHRONOUS PIPELINE PATTERNS (I/O BOUND WORKLOADS) ---\n"
         "For non-blocking concurrency and high-throughput I/O pipelines (e.g. streaming camera frames, querying databases, HTTP requests):\n"
         "1. Define asynchronous step execution via `async def __call__(self, context: ContextClass) -> ContextClass:`.\n"
@@ -429,11 +429,75 @@ def validate_wpipe_project(project_path: str) -> str:
         except Exception:
             pass
 
+    # Check Rule 4 & Rule 17: .pylintrc compliance rule omissions
+    pylintrc_candidates = [
+        os.path.join(project_path, ".pylintrc"),
+        os.path.join(project_path, "pylintrc"),
+    ]
+    if is_microservice:
+        pylintrc_candidates.extend(
+            [
+                os.path.join(base_dir, ".pylintrc"),
+                os.path.join(base_dir, "pylintrc"),
+            ]
+        )
+
+    forbidden_pylint_omissions = {
+        "c0114",
+        "missing-module-docstring",
+        "c0115",
+        "missing-class-docstring",
+        "c0116",
+        "missing-function-docstring",
+        "c0111",
+        "missing-docstring",
+        "c0301",
+        "line-too-long",
+        "w0718",
+        "broad-exception-caught",
+        "w0703",
+        "broad-except",
+        "all",
+    }
+
+    found_pylintrc = False
+    for p_path in list(dict.fromkeys(pylintrc_candidates)):
+        if os.path.exists(p_path) and os.path.isfile(p_path):
+            found_pylintrc = True
+            rel_p = os.path.relpath(p_path, project_path)
+            try:
+                with open(p_path, "r", encoding="utf-8", errors="ignore") as pf:
+                    for line_no, pline in enumerate(pf, start=1):
+                        p_strip = pline.strip()
+                        if p_strip.startswith("#") or not p_strip:
+                            continue
+                        if p_strip.lower().startswith("disable") and "=" in p_strip:
+                            vals = p_strip.split("=", 1)[1].split(",")
+                            omitted = set()
+                            for v in vals:
+                                clean_v = v.strip().lower()
+                                if clean_v in forbidden_pylint_omissions:
+                                    omitted.add(clean_v)
+                            if omitted:
+                                issues.append(
+                                    f"❌ Compliance configuration violation (Rule 17): '{rel_p}' (line {line_no}) contains forbidden rule omission(s) {sorted(omitted)} in 'disable='. "
+                                    "WPipe strictly forbids omitting compliance rules (docstrings, line length limits, broad exceptions) via .pylintrc."
+                                )
+            except Exception:
+                pass
+
+    if found_pylintrc and not any(
+        "Compliance configuration violation (Rule 17)" in i for i in issues
+    ):
+        successes.append(
+            "✅ Verified .pylintrc configuration does not omit any mandatory compliance rules (Rule 17)."
+        )
+
     step_decorator_regex = re.compile(r"@step\s*\(")
     base_model_regex = re.compile(r"class\s+\w+\s*\(\s*BaseModel\s*\)")
     hasattr_getattr_regex = re.compile(r"\b(hasattr|getattr)\s*\(")
     bypass_comment_regex = re.compile(
-        r"#\s*(pylint:\s*disable|nosec|noqa|type:\s*ignore|bandit:\s*disable|flake8:\s*noqa|ruff:\s*noqa|pragma:\s*no cover)",
+        r"#\s*(pylint:\s*disable|nosec|noqa|type:\s*ignore|bandit:\s*disable|flake8:\s*noqa|ruff:\s*noqa|pragma:\s*no cover|isort:\s*(split|skip|off|skip_file|dont_sort)|fmt:\s*(off|skip))",
         re.IGNORECASE,
     )
 
@@ -518,14 +582,14 @@ def validate_wpipe_project(project_path: str) -> str:
                                 f"❌ Architectural violation: Forbidden dynamic reflection '{fn_name}()' found in '{rel_file_path}' (line {line_idx}). WPipe strictly forbids hasattr/getattr; use typed Pydantic models, vars(), or explicit dictionary lookups."
                             )
 
-                    # Check Rule 17: Zero compliance bypass comments (# pylint: disable, # nosec, etc.)
+                    # Check Rule 17: Zero compliance bypass comments (# pylint: disable, # nosec, # isort: split, etc.)
                     for line_idx, line in enumerate(file_lines, start=1):
                         match = bypass_comment_regex.search(line)
                         if match:
                             bypass_violations.append(
                                 f"❌ Compliance bypass violation (Rule 17): Forbidden inline suppression directive '{match.group(0).strip()}' found in '{rel_file_path}' (line {line_idx}). "
-                                "WPipe strictly forbids bypassing QA, linter, type-checking, or security checks using inline comments "
-                                "(e.g. pylint: disable, nosec, noqa, type: ignore, pragma: no cover). "
+                                "WPipe strictly forbids bypassing QA, linter, type-checking, formatting, or security checks using inline comments "
+                                "(e.g. pylint: disable, nosec, noqa, type: ignore, isort: split, pragma: no cover). "
                                 "Resolve the root architectural, type, or linting issue properly instead of suppressing it."
                             )
 
@@ -707,7 +771,7 @@ def validate_wpipe_project(project_path: str) -> str:
         issues.extend(bypass_violations)
     else:
         successes.append(
-            "✅ Verified 0 compliance bypass comments (Rule 17: zero pylint:disable, nosec, noqa, type:ignore)."
+            "✅ Verified 0 compliance bypass comments (Rule 17: zero pylint:disable, nosec, noqa, type:ignore, isort:split)."
         )
 
     if line_count_violations:
