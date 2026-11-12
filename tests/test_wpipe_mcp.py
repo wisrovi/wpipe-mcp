@@ -35,9 +35,11 @@ def test_manual_contains_guides():
     assert "DISTINCT PIPELINE VARIABLE IDENTIFIERS FOR MULTI-DAG VISUALIZATION" in text
     assert "Distinct Pipeline Variable Identifiers" in text
     assert "ASYNCHRONOUS PIPELINE PATTERNS (I/O BOUND WORKLOADS)" in text
-    assert "ZERO COMPLIANCE BYPASS COMMENTS" in text
+    assert "ZERO COMPLIANCE BYPASS DIRECTIVES OR CONFIGURATIONS" in text
+    assert ".pylintrc" in text
     assert "pylint: disable" in text
     assert "nosec" in text
+    assert "isort: split" in text
 
 
 def test_search_wpipe_step_returns_results():
@@ -816,3 +818,51 @@ def test_validate_wpipe_project_bypass_comment_violations(tmp_path):
     assert "Compliance bypass violation (Rule 17)" in report_noqa
     assert "noqa" in report_noqa
     assert "type: ignore" in report_noqa
+
+    # 5. Overwrite with # isort: split
+    pylint_step.write_text(
+        "import os\n"
+        "# isort: split\n"
+        "import sys\n"
+        "from wpipe import step\n"
+        "from dto.context import MicroserviceContext\n\n"
+        "@step(name='PylintStep', version='1.0.0')\n"
+        "class PylintStep:\n"
+        '    """Step with isort bypass comment.\n\n'
+        "    Args:\n"
+        "        None\n"
+        '    """\n'
+        "    def __call__(self, context: MicroserviceContext) -> MicroserviceContext:\n"
+        "        return context\n"
+    )
+
+    report_isort = server.validate_wpipe_project(target)
+    assert "Compliance bypass violation (Rule 17)" in report_isort
+    assert "isort: split" in report_isort
+
+
+def test_validate_wpipe_project_pylintrc_omission_violations(tmp_path):
+    """Validates that validate_wpipe_project flags compliance rule omissions in .pylintrc."""
+    target = str(tmp_path / "pylintrc_proj")
+    server.deploy_wpipe_scaffolding(
+        target,
+        project_name="PylintrcProj",
+        pipeline_type="microservice",
+        include_tests=True,
+    )
+
+    # 1. Clean scaffolding has clean .pylintrc without omissions
+    report_clean = server.validate_wpipe_project(target)
+    assert "Compliance Status: Fully Compliant" in report_clean
+    assert (
+        "Verified .pylintrc configuration does not omit any mandatory compliance rules"
+        in report_clean
+    )
+
+    # 2. Add forbidden disable in .pylintrc
+    pylintrc_path = tmp_path / "pylintrc_proj" / ".pylintrc"
+    pylintrc_path.write_text("[MAIN]\nfail-under=9.3\ndisable=C0114,C0115,C0116\n")
+    report_bad = server.validate_wpipe_project(target)
+    assert "Compliance configuration violation (Rule 17)" in report_bad
+    assert "forbidden rule omission(s)" in report_bad
+    assert "c0114" in report_bad
