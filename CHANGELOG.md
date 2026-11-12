@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.2] - 2026-11-12
+
+### Added
+- **WPipe Quality Rule 17 (Zero Compliance Bypass Comments)**:
+  - Formally prohibited inline suppression directives or comments used to bypass linters, type checkers, security scanners, or test coverage gates across all Python source and test files.
+  - Specifically forbids directives such as `# pylint: disable=...`, `# nosec`, `# noqa`, `# type: ignore`, `# bandit: disable`, `# flake8: noqa`, `# ruff: noqa`, and `# pragma: no cover`.
+  - Added automated static detection in `validate_wpipe_project()` flagging any bypass directives with file path, line number, and corrective instructions.
+  - Updated `get_wpipe_architect_manual()`, `README.md`, and test suite to document and strictly enforce Rule 17.
+- **Rule 4 Clarification**:
+  - Explicitly clarified in Pylint compliance rules that inline `# pylint: disable` comments are strictly prohibited, requiring clean architectural solutions, typed models, or project-level `.pylintrc` configurations instead.
+
 ## [0.5.1] - 2026-10-27
 
 ### Added
