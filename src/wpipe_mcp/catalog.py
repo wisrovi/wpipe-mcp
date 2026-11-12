@@ -1,14 +1,16 @@
+"""WPipe steps catalog manager for official and community step collections."""
+
 import json
-import urllib.request
 import logging
+import urllib.request
 
 # Use a module-level logger
 logger = logging.getLogger(__name__)
 
 
 class StepsCatalog:
-    """
-    Manages the synchronization of available steps from the wisrovi SUITE.
+    """Manages the synchronization of available steps from the wisrovi SUITE.
+
     Synchronizes from GitHub just like the VS Code extension.
     """
 
@@ -16,7 +18,8 @@ class StepsCatalog:
     OFFICIAL_URL = "https://raw.githubusercontent.com/wisrovi/wpipe-steps/001-DEVELOPMENT/steps_catalog.json"
     COMMUNITY_URL = "https://raw.githubusercontent.com/wisrovi/wpipe-plugins/001-DEVELOPMENT/steps_catalog.json"
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Initialize the StepsCatalog instance and load the cached catalog."""
         self.cached_steps = []
         self._load_initial_catalog()
 
@@ -93,5 +96,5 @@ class StepsCatalog:
         # Attempt an immediate refresh
         try:
             self.refresh_catalog()
-        except Exception:  # pylint: disable=broad-exception-caught
-            pass
+        except Exception as e:
+            logger.debug(f"Catalog initial refresh skipped: {e}")
