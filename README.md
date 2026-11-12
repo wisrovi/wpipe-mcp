@@ -10,7 +10,7 @@
 
 [![PyPI Version](https://img.shields.io/pypi/v/wpipe-mcp.svg?color=blue)](https://pypi.org/project/wpipe-mcp/)
 [![Python Versions](https://img.shields.io/pypi/pyversions/wpipe-mcp.svg)](https://pypi.org/project/wpipe-mcp/)
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](https://github.com/wisrovi/wpipe-mcp)
+[![Version](https://img.shields.io/badge/version-0.5.2-blue.svg)](https://github.com/wisrovi/wpipe-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-1.0-orange.svg)](https://modelcontextprotocol.io)
 
@@ -59,27 +59,27 @@ flowchart LR
 - **🗺️ Standalone DAG Generator (`generate_wpipe_dag`)**: Statically parses `pipelines.py` and compiles interactive multi-DAG Mermaid diagrams (`pipelines.wpipe.mermaid`).
 - **🏗️ Strict Architecture Enforcement (`get_wpipe_architect_manual`)**: Directs AI agents to follow modular folder separation: `dto/` for Pydantic Context models, `states/` for atomic `@step` components, `pipelines.py` for declarative DAG assembly, and `main.py` for runtime entrypoints.
 - **🚀 Declarative Pipeline Definition (`app/pipelines.py`)**: Dedicated specification and blueprint for standalone pipeline assembly with inline step instantiation (`set_steps([MyStep(), ...])`) and typed execution helper wrappers.
-- **🛡️ Automated QA Architectural Validation (`validate_wpipe_project`)**: Deep static analysis checking directory structure, `@step` locations, BaseModel placement, 0 dynamic reflection violations, 0 compiled bytecode artifacts, AST Google docstring completeness, and 100% strict English compliance.
+- **🛡️ Automated QA Architectural Validation (`validate_wpipe_project`)**: Deep static analysis checking directory structure, `@step` locations, BaseModel placement, 0 dynamic reflection violations, 0 compiled bytecode artifacts, 0 compliance bypass comments (`# pylint: disable`, `# nosec`, `# noqa`), AST Google docstring completeness, and 100% strict English compliance.
 - **⚙️ Automated Monolith Refactoring (`refactor_monolith_to_wpipe`)**: Converts procedural monolithic Python scripts into modular class-based WPipe steps (`@step`) and shared Pydantic contexts.
 - **📊 Automatic Pipeline Documentation (`document_wpipe_project`)**: Generates comprehensive Mermaid DAG flowcharts, step tables, and technical specifications directly inside the project's root `README.md`.
 - **🧪 Unit Test Generation (`generate_wpipe_tests`)**: Scaffolds isolated `pytest` test suites with extensive English docstrings and mocked execution contexts.
 - **🔍 Static Context Data Flow Analysis (`validate_context_flow`)**: Statically validates data contracts and catches missing keys or type mismatches passed between pipeline steps.
 - **⚙️ Pipeline Dry Run Simulation (`dry_run_pipeline`)**: Simulates step transitions to verify context mutation order without calling heavy AI models, databases, or external APIs.
 - **⚡ Performance & Monitoring Optimization (`optimize_wpipe_pipeline`)**: Statically computes pipeline compliance scores and outputs actionable optimization advice for timeouts, memory profiling, and concurrency.
-- **🏆 Enforced WPipe Quality Rules**: Strict standards for English-only code/docs, Google-style docstrings, `mypy` typing, Pylint >= 9.3, Dockerized tests with >80% coverage, Black/Isort formatting, zero dynamic reflection, and zero bytecode artifacts.
+- **🏆 Enforced WPipe Quality Rules**: 17 strict standards for English-only code/docs, Google-style docstrings, `mypy` typing, Pylint >= 9.3, Dockerized tests with >80% coverage, Black/Isort formatting, zero dynamic reflection, zero bytecode artifacts, strictly pinned dependencies, microservice test locations, and zero compliance bypass comments.
 
 ---
 
 ## 🏆 WPipe QA Compliance Rules
 
-When implementing or validating WPipe pipelines, `wpipe-mcp` strictly enforces the following **14 Mandatory Quality Rules**:
+When implementing or validating WPipe pipelines, `wpipe-mcp` strictly enforces the following **17 Mandatory Quality Rules**:
 
 | Rule # | Requirement | Description |
 |:---:|:---|:---|
 | **1** | **Strict English Policy (100% English)** | All code, docstrings, variable names, functions, classes, comments, log messages, error messages, test names, and UI elements (Gradio tabs, buttons, labels, FAQs) MUST be strictly in English. |
 | **2** | **Exhaustive Google-Style Docstrings** | Every module, class, method, and function MUST contain complete Google-style docstrings explicitly detailing all parameters (`Args:` with types and semantics), return values (`Returns:` with types), and raised exceptions (`Raises:` with trigger conditions). |
 | **3** | **Full Typing & Mypy Compliance** | Every function parameter and return type must have explicit type annotations passing `mypy --ignore-missing-imports`. |
-| **4** | **Pylint Score >= 9.3** | Code must achieve a static analysis score of at least 9.3/10 in Pylint. |
+| **4** | **Pylint Score >= 9.3** | Code must achieve a static analysis score of at least 9.3/10 in Pylint. Inline suppression comments (`# pylint: disable`) are strictly forbidden (see Rule 17). |
 | **5** | **Dockerized Pytest & Coverage (>80%)** | Unit tests must be placed in `tests/`, executed inside a Docker container via `make pytest` or `run_tests_docker.sh`, and maintain >80% statement coverage. |
 | **6** | **Formatting & Preserved Functionality** | Code must pass `black` and `isort` without altering or breaking existing execution entrypoints. |
 | **7** | **Zero `hasattr` / `getattr` Usage** | Dynamic reflection with `hasattr()` or `getattr()` is strictly forbidden in WPipe pipelines. Context fields must be typed explicitly using Pydantic models, dataclasses, `vars()`, or explicit dictionary lookups (`dict.get()`). Line-by-line checks in `validate_wpipe_project` flag violations. |
@@ -90,6 +90,9 @@ When implementing or validating WPipe pipelines, `wpipe-mcp` strictly enforces t
 | **12** | **Mandatory User Inquiry & Decision Protocol** | Agents must NEVER make silent assumptions regarding legacy code retention or cleanup. Always explicitly consult the user before deleting obsolete methods/files, keeping legacy wrappers, or making refactoring tradeoffs. |
 | **13** | **Zero Dead Code & Redundancy** | Clean repository hygiene requiring unused functions, dead code blocks, obsolete legacy wrappers, and unused imports to be removed or explicitly brought to the user's attention. Zero duplicate files. |
 | **14** | **Distinct Pipeline Variable Identifiers for Multi-DAG Visualization** | When multiple pipelines or factory builders are defined in a file (e.g. `app/pipelines.py`), each pipeline instance MUST be assigned to a distinct, unique, and descriptive variable identifier (e.g. `hsi_analysis_pipeline = ...`, `hsi_preview_pipeline = ...`), NEVER a generic repeated name (`pipeline = ...`). The WPipe VS Code extension uses this variable name to identify and deduplicate subgraphs; using unique names ensures all pipelines render simultaneously in the DAG Webview. |
+| **15** | **Strictly Pinned Requirements (Zero Floating Versions)** | All external dependencies defined in `requirements.txt` or `pyproject.toml` MUST be strictly pinned to exact versions using `==` (e.g., `package==X.Y.Z`). Floating versions (`>=`, `~=`) or unpinned bare names are strictly prohibited in production microservices to guarantee 100% deterministic, reproducible container builds. |
+| **16** | **Internal Test Suite Location (`app/tests/` or `app/test/`)** | In dockerized microservice architectures (`app/` layout), all unit test suites, fixtures, test mocks, and coverage runners MUST reside directly inside the microservice package itself (`app/tests/` or `app/test/`), NOT loose in the root project folder. |
+| **17** | **Zero Compliance Bypass Comments (No `# pylint: disable`, `# nosec`, `# noqa`, `# type: ignore`)** | Inline suppression directives or comments used to bypass linters, type checkers, security scanners, or test coverage gates are strictly forbidden across all Python files (`# pylint: disable=...`, `# nosec`, `# noqa`, `# type: ignore`, `# bandit: disable`, `# flake8: noqa`, `# ruff: noqa`, `# pragma: no cover`). All warnings and issues MUST be resolved through proper typed models, architectural refactoring, safe coding practices, or project-level configuration files (`.pylintrc`), never silenced with inline bypass comments. |
 
 ---
 
@@ -242,10 +245,10 @@ wpipe-mcp config --print
 | Tool Name | Parameters | Purpose |
 |:---|:---|:---|
 | `get_wpipe_architect_blueprints` | *(none)* | Returns production blueprints for states, declarative `pipelines.py`, and monolith migration examples. |
-| `get_wpipe_architect_manual` | *(none)* | Returns the official WPipe Architectural Manual with step-by-step guides and all 14 WPipe Quality Rules. |
+| `get_wpipe_architect_manual` | *(none)* | Returns the official WPipe Architectural Manual with step-by-step guides and all 17 WPipe Quality Rules. |
 | `search_wpipe_step` | `query: str` | Queries the official steps catalog for reusable pre-built steps (e.g., Kafka, Redis, OpenCV, YOLO). |
 | `deploy_wpipe_scaffolding` | `target_path: str, project_name: str, pipeline_type: str, include_tests: bool` | Generates a complete WPipe standard project with `dto/`, `states/`, `pipelines.py`, and `main.py`. |
-| `validate_wpipe_project` | `project_path: str` | Deep architectural compliance auditor checking directories, step decorators, BaseModel placement, 0 reflection, 0 bytecode, max 200 lines per file, and 0 nested function closures. |
+| `validate_wpipe_project` | `project_path: str` | Deep architectural compliance auditor checking directories, step decorators, BaseModel placement, 0 reflection, 0 bytecode, 0 bypass comments, max 200 lines per file, and 0 nested function closures. |
 | `refactor_monolith_to_wpipe` | `source_file: str, target_dir: str` | Automatically analyzes and slices monolithic scripts into atomic steps and Pydantic context models. |
 | `document_wpipe_project` | `project_path: str` | Generates automated Mermaid flowcharts and documentation directly into the project's `README.md`. |
 | `generate_wpipe_tests` | `project_path: str` | Automatically builds a container-ready `pytest` test suite with extensive English comments and mocks. |
